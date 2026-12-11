@@ -235,7 +235,7 @@ export const app: typeof englishApp = {
             sectionLabel: "Dokumente · Index",
             title: "Dokumente",
             description:
-                "PDF-, DOCX- und TXT-Dateien im Ordner backend/data/documents/: Datenblätter, Kundenanfragen und frühere Offerten. Indexieren Sie sie, um den Produktkatalog unten zu füllen; Anfragen und Offerten dienen als Vorlage für neue Offerten.",
+                "PDF-, DOCX- und TXT-Dateien im Ordner backend/data/documents/ und seinen Unterordnern: Datenblätter, Kundenanfragen und frühere Offerten. Indexieren Sie sie, um den Produktkatalog unten zu füllen; Anfragen und Offerten dienen als Vorlage für neue Offerten.",
             notIndexed: "Noch nicht indexiert",
             indexDates: "Indexiert am {{createDate}} · Aktualisiert am {{updateDate}}",
             indexing: "Wird indexiert… {{percentage}} %",

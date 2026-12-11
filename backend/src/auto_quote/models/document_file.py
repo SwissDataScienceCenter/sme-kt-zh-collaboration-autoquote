@@ -10,7 +10,8 @@ class DocumentFile(BaseModel):
 
 class DocumentFileStorage(ABC):
     """
-    Read-only access to the document files, shared by all users and identified by their file name. Reading a missing file raises NotFoundError.
+    Read-only access to the document files, shared by all users. A file is identified by its path relative to the storage root, with "/"
+    as separator (e.g. "offers/2024/offer-17.pdf"); files in subfolders are included. Reading a missing file raises NotFoundError.
     """
 
     @abstractmethod

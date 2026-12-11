@@ -37,7 +37,7 @@ export interface DocumentIndexStatus {
 const DOCUMENTS_PATH = "/documents";
 const DOCUMENT_INDEX_PATH = `${DOCUMENTS_PATH}/index`;
 
-export const getDocumentFileUrl = (fileName: string): string => `${API_BASE_PATH}${DOCUMENTS_PATH}/files/${encodeURIComponent(fileName)}`;
+export const getDocumentFileUrl = (fileName: string): string => `${API_BASE_PATH}${DOCUMENTS_PATH}/files/${fileName.split("/").map(encodeURIComponent).join("/")}`;
 
 class DocumentIndexService extends ApiClient {
     getDocumentIndexStatus(): Promise<DocumentIndexStatus> {
