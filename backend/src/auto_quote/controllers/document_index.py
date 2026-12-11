@@ -92,37 +92,50 @@ class DocumentIndexController:
         # Nobody awaits this task, so any failure is reported through the run state instead of being raised.
         try:
             async with self.indexing_lock:
-                pending_file_names = await self._get_pending_file_names()
-                indexing.total_file_count = len(pending_file_names)
-                extractions: list[DocumentExtraction] = []
-                for file_name in pending_file_names:
-                    # One unreadable file or bad answer must not stop the others from being indexed; it stays pending for the next run.
-                    try:
-                        extractions.append(await self._extract_document(file_name))
-                    except Exception as e:
-                        logger.error(f"Error indexing document {file_name}: {e}")
-                        indexing.failed_file_names.append(file_name)
-                    indexing.processed_file_count += 1
-
-                await self._save_extractions(extractions)
-                indexing.indexed_file_names = [extraction.file_name for extraction in extractions]
+                await self._index_pending_documents(indexing)
+                await self._apply_pending_offer_prices()
+                indexing.indexed_file_names.sort()
                 indexing.state = IndexingState.FINISHED
         except Exception as e:
             logger.error(f"Error indexing documents: {e}")
             indexing.state = IndexingState.FAILED
 
-    async def _save_extractions(self, extractions: list[DocumentExtraction]) -> None:
-        # Products go first, so an offer can price a product from a datasheet indexed in the same run.
-        for extraction in extractions:
-            for product_input in extraction.products:
-                await self._add_product(product_input)
-        for extraction in extractions:
-            for offer_price in extraction.offer_prices:
-                await self._fill_missing_price(product_reference=offer_price.product_reference, unit_price=offer_price.unit_price)
-        for extraction in extractions:
-            await self.indexed_document_database.create_indexed_document(
-                IndexedDocumentInput(file_name=extraction.file_name, category=extraction.category, summary=extraction.summary)
+    async def _index_pending_documents(self, indexing: DocumentIndexing) -> None:
+        pending_file_names = await self._get_pending_file_names()
+        indexing.total_file_count = len(pending_file_names)
+
+        for file_name in pending_file_names:
+            try:
+                extraction = await self._extract_document(file_name)
+            except Exception as e:
+                logger.error(f"Error extracting document {file_name}: {e}")
+                indexing.failed_file_names.append(file_name)
+            else:
+                await self._save_extraction(extraction)
+                indexing.indexed_file_names.append(file_name)
+            indexing.processed_file_count += 1
+
+    async def _save_extraction(self, extraction: DocumentExtraction) -> None:
+        # Store the document last: if saving a product fails, the file remains eligible for extraction.
+        for product in extraction.products:
+            await self._add_product(product)
+        await self.indexed_document_database.create_indexed_document(
+            IndexedDocumentInput(
+                file_name=extraction.file_name,
+                category=extraction.category,
+                summary=extraction.summary,
+                pending_offer_prices=extraction.offer_prices,
             )
+        )
+
+    async def _apply_pending_offer_prices(self) -> None:
+        # Offers fill only the prices still missing after all datasheets, including after a restart.
+        documents = await self.indexed_document_database.get_indexed_documents()
+        offers = (document for document in documents if document.pending_offer_prices)
+        for offer in sorted(offers, key=lambda document: document.file_name):
+            for price in offer.pending_offer_prices:
+                await self._fill_missing_price(price.product_reference, price.unit_price)
+            await self.indexed_document_database.clear_pending_offer_prices(offer.id)
 
     async def delete_document_index(self) -> DocumentIndexStatus:
         if self._is_indexing():

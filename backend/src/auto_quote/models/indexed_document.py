@@ -13,20 +13,22 @@ class DocumentCategory(StrEnum):
     UNKNOWN = "unknown"
 
 
+class OfferPrice(BaseModel):
+    product_reference: str
+    unit_price: float
+
+
 class IndexedDocumentInput(BaseModel):
     file_name: str
     category: DocumentCategory
     summary: str
+    # Applied after the datasheets have supplied their prices. Older index entries are already complete.
+    pending_offer_prices: list[OfferPrice] = []
 
 
 class IndexedDocument(IndexedDocumentInput):
     id: str
     create_timestamp: int
-
-
-class OfferPrice(BaseModel):
-    product_reference: str
-    unit_price: float
 
 
 class DocumentExtraction(BaseModel):
@@ -71,6 +73,10 @@ class IndexedDocumentDatabase(ABC):
 
     @abstractmethod
     async def get_indexed_documents(self) -> list[IndexedDocument]:
+        pass
+
+    @abstractmethod
+    async def clear_pending_offer_prices(self, document_id: str) -> None:
         pass
 
     @abstractmethod
