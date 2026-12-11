@@ -236,7 +236,7 @@ export const app: typeof englishApp = {
             sectionLabel: "Documents · Index",
             title: "Documents",
             description:
-                "Fichiers PDF, DOCX et TXT placés dans backend/data/documents/ : fiches techniques, demandes clients et offres passées. Indexez-les pour alimenter le catalogue de produits ci-dessous ; les demandes et les offres inspirent les nouvelles offres.",
+                "Fichiers PDF, DOCX et TXT placés dans backend/data/documents/ et ses sous-dossiers : fiches techniques, demandes clients et offres passées. Indexez-les pour alimenter le catalogue de produits ci-dessous ; les demandes et les offres inspirent les nouvelles offres.",
             notIndexed: "Pas encore indexé",
             indexDates: "Indexé le {{createDate}} · Mis à jour le {{updateDate}}",
             indexing: "Indexation… {{percentage}} %",

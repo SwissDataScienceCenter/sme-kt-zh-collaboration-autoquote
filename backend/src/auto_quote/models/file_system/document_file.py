@@ -11,14 +11,35 @@ ENTITY_NAME = "Document file"
 
 class FileSystemDocumentFileStorage(DocumentFileStorage):
     def __init__(self, folder: Path):
-        self.folder = folder
+        self.folder = folder.resolve()
         self.folder.mkdir(parents=True, exist_ok=True)
 
     async def get_document_file_names(self) -> list[str]:
-        return sorted(path.name for path in self.folder.iterdir() if path.is_file() and not path.name.startswith("."))
+        names = []
+        for folder, directories, files in self.folder.walk():
+            # Only descend into visible folders.
+            directories[:] = [name for name in directories if not name.startswith(".")]
+            for name in files:
+                if name.startswith("."):
+                    continue
+                path = folder / name
+                if path.is_file(follow_symlinks=False):
+                    names.append(path.relative_to(self.folder).as_posix())
+        return sorted(names)
 
     async def get_document_file_content(self, file_name: str) -> bytes:
-        path = self._get_path(file_name)
+        relative = Path(file_name)
+        if relative.anchor:
+            raise NotFoundError(entity_name=ENTITY_NAME, entity_id=file_name)
+        try:
+            path = (self.folder / relative).resolve(strict=True)
+            document_path = path.relative_to(self.folder)
+        except (OSError, ValueError) as error:
+            raise NotFoundError(entity_name=ENTITY_NAME, entity_id=file_name) from error
+
+        # The index lists visible files under their own relative names. A link or alias has a different resolved name.
+        if document_path.as_posix() != file_name or any(part.startswith(".") for part in document_path.parts):
+            raise NotFoundError(entity_name=ENTITY_NAME, entity_id=file_name)
         if not path.is_file():
             raise NotFoundError(entity_name=ENTITY_NAME, entity_id=file_name)
         try:
@@ -26,7 +47,3 @@ class FileSystemDocumentFileStorage(DocumentFileStorage):
         except OSError as e:
             logger.error(f"Error reading document file {file_name}: {e}")
             raise
-
-    # Only the last path component is kept, so a name like "../x" can never leave the folder.
-    def _get_path(self, file_name: str) -> Path:
-        return self.folder / Path(file_name).name
