@@ -232,7 +232,7 @@ export const app = {
             sectionLabel: "Documents · Index",
             title: "Documents",
             description:
-                "PDF, DOCX and TXT files placed in backend/data/documents/: datasheets, customer requests and past offers. Index them to fill the product catalogue below; requests and offers inspire new quotes.",
+                "PDF, DOCX and TXT files placed in backend/data/documents/ and its subfolders: datasheets, customer requests and past offers. Index them to fill the product catalogue below; requests and offers inspire new quotes.",
             notIndexed: "Not indexed yet",
             indexDates: "Indexed {{createDate}} · Updated {{updateDate}}",
             indexing: "Indexing… {{percentage}}%",

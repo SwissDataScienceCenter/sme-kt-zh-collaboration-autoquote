@@ -21,7 +21,8 @@ class ApiPaths:
 
     DOCUMENTS = f"{API}/documents"
     DOCUMENT_INDEX = f"{DOCUMENTS}/index"
-    DOCUMENT_FILE = f"{DOCUMENTS}/files/{{file_name}}"
+    # The file name is a path relative to the documents folder and may contain "/".
+    DOCUMENT_FILE = f"{DOCUMENTS}/files/{{file_name:path}}"
 
     PRODUCTS = f"{API}/products"
     PRODUCT = f"{PRODUCTS}/{{product_id}}"
